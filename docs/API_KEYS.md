@@ -6,7 +6,7 @@ Until a key is added, the step that uses it runs with **mock data**, and the app
 | Key | Used for | Cost at 1 menu/day (~30 dishes) |
 |---|---|---|
 | `GEMINI_API_KEY` | Reading the menu and checking images | Free tier: $0 |
-| `BRAVE_API_KEY` | Finding 5 candidate photos per dish | Covered by Brave's $5 monthly credit: $0 |
+| `SERPAPI_API_KEY` | Finding 5 candidate photos per dish | Free: 250 searches/month (about 8 menus) |
 | `OPENAI_API_KEY` | Generating an image only when no photo fits | About $4/month, at most 10 images/day |
 
 Website layouts change. If a button isn't exactly where described, look for the same words nearby.
@@ -31,22 +31,33 @@ Note: on the free tier, Google may use your prompts to improve its products. Men
 
 ---
 
-## 2. Brave Search API key
+## 2. SerpAPI key (image search)
 
-1. Open **https://api-dashboard.search.brave.com** and click **Sign up**. Confirm your email.
-2. Go to **Subscriptions** (or **Plans**) and subscribe to the **Search** plan.
-   It is usage-based at $5 per 1,000 requests and includes **$5 of free credit every month**, which is about 1,000 searches.
-   A credit card is required even though our volume (~900/month) stays inside the credit.
-3. If the dashboard offers a **monthly spending limit**, set one (for example $5) so the bill can never surprise you.
-4. Go to **API Keys**, click **Add API key**, give it a name such as `menu-images`, and copy it.
+1. Open **https://serpapi.com** and click **Register**. You can sign up with email, Google or GitHub.
+2. Confirm your email. SerpAPI may also ask you to verify a phone number.
+3. You start on the **Free plan**: **250 searches/month, no card needed**.
+4. In the dashboard's left menu, open **Api Key** and copy the key (a long hex string).
 5. Paste it into `backend/.env`:
    ```
-   BRAVE_API_KEY=BSA...
+   SERPAPI_API_KEY=...
    ```
+
+**Limit to know:** one dish = one search, so 250 searches covers about **8 menus of 30 dishes a month**.
+That's fine for testing. For daily use (~900 searches/month) you'll need the $25/month plan,
+or Brave (set `IMAGE_SEARCH_PROVIDER=brave`), which is cheaper but needs a card.
+
+Brave is still supported: set `IMAGE_SEARCH_PROVIDER=brave` and `BRAVE_API_KEY=...`.
 
 ---
 
 ## 3. OpenAI API key (GPT Image)
+
+> **Why a card?** OpenAI's API has no free tier. You prepay credit before anything runs.
+> We tested the alternative: your Gemini key lists image models, but Google's free tier
+> allows 0 image generations (the first request returns "quota exceeded").
+> Generating images costs money whichever provider you use. The free alternative is to skip
+> the fallback: dishes without a good photo show "No image" and you click **Generate with AI** later.
+
 
 1. Open **https://platform.openai.com** and sign up or log in.
    This is the developer platform. A ChatGPT Plus subscription does **not** include API usage.

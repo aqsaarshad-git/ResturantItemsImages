@@ -12,6 +12,7 @@ from . import images
 
 log = logging.getLogger(__name__)
 BRAVE_URL = "https://api.search.brave.com/res/v1/images/search"
+SERPAPI_URL = "https://serpapi.com/search.json"
 
 
 @dataclass
@@ -35,7 +36,33 @@ def search_images(name: str, description: str | None) -> list[Candidate]:
     settings = get_settings()
     if settings.use_mock_search:
         return _mock_candidates(name)
+    if settings.image_search_provider == "serpapi":
+        return _serpapi(name, description)
+    return _brave(name, description)
 
+
+def _serpapi(name: str, description: str | None) -> list[Candidate]:
+    """Google Images results via SerpAPI (one search = one credit)."""
+    params = {
+        "engine": "google_images",
+        "q": build_query(name, description),
+        "safe": "active",
+        "api_key": get_settings().serpapi_api_key,
+    }
+    r = httpx.get(SERPAPI_URL, params=params, timeout=30)
+    body = r.json() if r.headers.get("content-type", "").startswith("application/json") else {}
+    if r.status_code != 200 or "error" in body:
+        # Don't echo the URL: it contains the API key.
+        raise RuntimeError(f"SerpAPI error {r.status_code}: {body.get('error', r.text[:200])}")
+    return [
+        Candidate(res.get("original") or res["thumbnail"], res.get("thumbnail"), res.get("title"), res.get("link"))
+        for res in body.get("images_results", [])
+        if res.get("original") or res.get("thumbnail")
+    ]
+
+
+def _brave(name: str, description: str | None) -> list[Candidate]:
+    settings = get_settings()
     params = {
         "q": build_query(name, description),
         "count": 20,  # ask for extra so dead links don't leave us short of 5

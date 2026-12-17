@@ -14,12 +14,16 @@ class Settings(BaseSettings):
 
     # API keys — leave blank to use the mock provider for that step.
     gemini_api_key: str = ""
+    image_search_provider: str = "serpapi"  # serpapi | brave
+    serpapi_api_key: str = ""
     brave_api_key: str = ""
     openai_api_key: str = ""
 
     # Models (check names against your key with `python -m scripts.check_keys`).
-    gemini_read_model: str = "gemini-3.8-flash"
+    gemini_read_model: str = "gemini-3.5-flash-lite"
     gemini_verify_model: str = "gemini-3.5-flash-lite"
+    gemini_fallback_model: str = "gemini-3.1-flash-lite"  # used when the main model is overloaded
+    gemini_timeout_seconds: int = 90
     openai_image_model: str = "gpt-image-2.5"
     openai_image_quality: str = "medium"  # low | medium | high
     openai_image_size: str = "1024x1024"
@@ -41,7 +45,8 @@ class Settings(BaseSettings):
 
     @property
     def use_mock_search(self) -> bool:
-        return not self.brave_api_key
+        key = self.serpapi_api_key if self.image_search_provider == "serpapi" else self.brave_api_key
+        return not key
 
     @property
     def use_mock_generate(self) -> bool:

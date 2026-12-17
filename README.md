@@ -2,7 +2,7 @@
 
 You upload a restaurant menu as a PDF, photo, Word file or text file and get back a visual menu with a picture for every dish.
 
-**Flow:** upload → Gemini (vision) reads the dishes, descriptions and prices → Brave Image Search finds 5 candidate photos per dish → Gemini checks which photo really shows the dish → if none passes, GPT Image generates one (at most 10 per day) → images are saved, and the menu is shown.
+**Flow:** upload → Gemini (vision) reads the dishes, descriptions and prices → SerpAPI (Google Images) finds 5 candidate photos per dish → Gemini checks which photo really shows the dish → if none passes, GPT Image generates one (at most 10 per day) → images are saved, and the menu is shown.
 
 ## Stack
 
@@ -11,7 +11,7 @@ You upload a restaurant menu as a PDF, photo, Word file or text file and get bac
 | Backend | Python 3.12, FastAPI, SQLAlchemy, PostgreSQL |
 | Frontend | React + TypeScript (Vite) |
 | Read and check | Gemini (`google-genai`) with structured JSON output |
-| Image search | Brave Image Search API |
+| Image search | SerpAPI Google Images (Brave also supported) |
 | Image generation | OpenAI GPT Image |
 | File handling | PyMuPDF (PDF → page images), python-docx, Pillow |
 
@@ -48,7 +48,9 @@ Sample menus are in `samples/`.
 
 | Variable | Default | Meaning |
 |---|---|---|
-| `GEMINI_READ_MODEL` | `gemini-3.8-flash` | Model that reads the menu |
+| `GEMINI_READ_MODEL` | `gemini-3.5-flash-lite` | Model that reads the menu (larger Flash models were too slow on the free tier) |
+| `GEMINI_FALLBACK_MODEL` | `gemini-3.1-flash-lite` | Used automatically when the main model is overloaded |
+| `IMAGE_SEARCH_PROVIDER` | `serpapi` | `serpapi` or `brave` |
 | `GEMINI_VERIFY_MODEL` | `gemini-3.5-flash-lite` | Cheaper model that checks candidate photos |
 | `OPENAI_IMAGE_MODEL` | `gpt-image-2.5` | Model used for fallback generation |
 | `OPENAI_IMAGE_QUALITY` | `medium` | `low` (~$0.006), `medium` (~$0.013) or `high` (~$0.053) per image |
@@ -79,7 +81,7 @@ backend/app/
   services/
     ingest.py           1. validate the upload, convert PDF/photo/DOCX/TXT
     reader.py           2. Gemini reads the menu → structured dishes
-    search.py           3. Brave image search, download candidates
+    search.py           3. SerpAPI / Brave image search, download candidates
     verify.py           4. Gemini checks the candidates, picks the best
     generate.py         5. GPT Image fallback and daily cap
     pipeline.py         runs 1–6 and saves the results

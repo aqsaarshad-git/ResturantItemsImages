@@ -73,7 +73,7 @@ def status(db: Session = Depends(get_db)):
         "providers": {
             "reader": "mock" if settings.use_mock_gemini else settings.gemini_read_model,
             "verifier": "mock" if settings.use_mock_gemini else settings.gemini_verify_model,
-            "search": "mock" if settings.use_mock_search else "brave",
+            "search": "mock" if settings.use_mock_search else settings.image_search_provider,
             "generator": "mock" if settings.use_mock_generate else settings.openai_image_model,
         },
         "generated_today": used,
